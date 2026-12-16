@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.KCPharmaOps" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#0B6B5C</item>
+        <item name="android:navigationBarColor">#0B6B5C</item>
+    </style>
+</resources>
