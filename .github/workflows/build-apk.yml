@@ -1,0 +1,47 @@
+name: Build KC PharmaOps Android APK
+
+# Builds the shop-phone app in the cloud, so no Android Studio is needed.
+# Run it from the Actions tab (Run workflow), or push a tag that starts with v.
+# Optional: set a repository variable APP_URL (Settings > Secrets and variables > Actions > Variables)
+# to the address of your hosted web app. Otherwise the address in gradle.properties is used.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+
+      - name: Unit tests (message reading)
+        run: gradle testDirectDebugUnitTest
+
+      - name: Build the shop-phone APK ("direct" build, debug-signed)
+        run: >
+          gradle assembleDirectDebug
+          ${{ vars.APP_URL && format('-PappUrl={0}', vars.APP_URL) || '' }}
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/direct/debug/app-direct-debug.apk KC-PharmaOps-direct-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KC-PharmaOps-APK
+          path: KC-PharmaOps-direct-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-and-build-reports
+          path: |
+            app/build/reports
+            app/build/test-results
